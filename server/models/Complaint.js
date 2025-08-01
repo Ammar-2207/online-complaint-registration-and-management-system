@@ -9,6 +9,13 @@ const complaintSchema = new mongoose.Schema({
   adminComment: { type: String, default: '' },
   handlerName: { type: String, default: '' },
   attachment: { type: String, default: null },
+  messages: [
+    {
+      sender: { type: String, required: true }, // userId or 'agent'
+      text: { type: String, required: true },
+      timestamp: { type: Date, default: Date.now }
+    }
+  ]
 }, { timestamps: true }); // adds createdAt and updatedAt
 
 const Complaint = mongoose.model('Complaint', complaintSchema);

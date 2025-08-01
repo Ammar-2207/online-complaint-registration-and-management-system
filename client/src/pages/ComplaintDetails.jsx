@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { ArrowLeft, Download, Calendar, User, Tag, MessageCircle } from 'lucide-react';
+import { useRef } from 'react';
 
 const ComplaintDetails = () => {
   const { id } = useParams();
@@ -9,10 +10,52 @@ const ComplaintDetails = () => {
   const [complaint, setComplaint] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [messages, setMessages] = useState([]);
+  const [newMessage, setNewMessage] = useState('');
+  const [showAgentNotification, setShowAgentNotification] = useState(false);
+  const pollingRef = useRef(null);
+  const lastMessageRef = useRef(null);
 
   useEffect(() => {
     fetchComplaint();
   }, [id]);
+
+  useEffect(() => {
+    if (complaint) {
+      fetchMessages();
+      pollingRef.current = setInterval(fetchMessages, 3000);
+      return () => clearInterval(pollingRef.current);
+    }
+  }, [complaint]);
+
+  const fetchMessages = async () => {
+    try {
+      const res = await axios.get(`/api/complaints/${id}/messages`);
+      setMessages((prev) => {
+        // Notify if a new agent/admin message arrives
+        if (
+          prev.length > 0 &&
+          res.data.messages.length > prev.length
+        ) {
+          const last = res.data.messages[res.data.messages.length - 1];
+          if (last.sender === 'agent' || last.sender === 'admin') {
+            setShowAgentNotification(true);
+            setTimeout(() => setShowAgentNotification(false), 3000);
+          }
+        }
+        return res.data.messages;
+      });
+    } catch {}
+  };
+
+  const sendMessage = async () => {
+    if (newMessage.trim() === '') return;
+    try {
+      await axios.post(`/api/complaints/${id}/messages`, { text: newMessage });
+      setNewMessage('');
+      fetchMessages();
+    } catch {}
+  };
 
   const fetchComplaint = async () => {
     try {
@@ -210,6 +253,52 @@ const ComplaintDetails = () => {
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+      {/* Chat Section */}
+      <div className="max-w-4xl mx-auto mt-8">
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <h2 className="text-lg font-bold mb-4 flex items-center">
+            <MessageCircle className="h-5 w-5 mr-2" /> Chat with Support
+          </h2>
+          {showAgentNotification && (
+            <div className="bg-green-100 text-green-800 px-4 py-2 rounded mb-2 text-center animate-bounce">
+              New message from support!
+            </div>
+          )}
+          <div className="h-48 overflow-y-auto border rounded p-2 mb-4 bg-gray-50">
+            {messages.length === 0 ? (
+              <div className="text-gray-400 text-center">No messages yet.</div>
+            ) : (
+              messages.map((msg, idx) => (
+                <div
+                  key={idx}
+                  className={`mb-2 text-sm ${msg.sender === 'agent' || msg.sender === 'admin' ? 'text-blue-700 text-right' : 'text-gray-700 text-left'}`}
+                >
+                  <span className="font-semibold">
+                    {msg.sender === 'agent' ? 'Agent' : msg.sender === 'admin' ? 'Admin' : 'You'}:
+                  </span> {msg.text}
+                  <span className="ml-2 text-xs text-gray-400">{new Date(msg.timestamp).toLocaleTimeString()}</span>
+                </div>
+              ))
+            )}
+          </div>
+          <div className="flex space-x-2">
+            <input
+              type="text"
+              className="flex-1 border rounded px-2 py-1"
+              placeholder="Type a message..."
+              value={newMessage}
+              onChange={e => setNewMessage(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') sendMessage(); }}
+            />
+            <button
+              className="bg-blue-600 text-white px-4 py-1 rounded"
+              onClick={sendMessage}
+            >
+              Send
+            </button>
           </div>
         </div>
       </div>

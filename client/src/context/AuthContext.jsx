@@ -23,6 +23,18 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
+  // Set up axios interceptor to always include token
+  axios.interceptors.request.use(
+    (config) => {
+      const token = localStorage.getItem('token');
+      if (token) {
+        config.headers['Authorization'] = `Bearer ${token}`;
+      }
+      return config;
+    },
+    (error) => Promise.reject(error)
+  );
+
   // Check if user is logged in on app start
   useEffect(() => {
     const checkAuth = async () => {
@@ -52,7 +64,7 @@ export const AuthProvider = ({ children }) => {
       axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
       setUser(user);
       
-      return { success: true, user };
+      return { success: true, user, token };
     } catch (error) {
       return { 
         success: false, 

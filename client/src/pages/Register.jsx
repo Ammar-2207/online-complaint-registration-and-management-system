@@ -127,6 +127,7 @@ const Register = () => {
               >
                 <option value="user">User</option>
                 <option value="admin">Admin</option>
+                <option value="agent">Agent</option>
               </select>
             </div>
 

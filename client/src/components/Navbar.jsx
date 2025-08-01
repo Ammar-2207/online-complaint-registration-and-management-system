@@ -43,6 +43,15 @@ const Navbar = () => {
                     <span>Admin Panel</span>
                   </Link>
                 )}
+                {user.role === 'agent' && (
+                  <Link
+                    to="/agent"
+                    className="flex items-center space-x-1 text-gray-700 hover:text-primary-600 px-3 py-2 rounded-md transition-colors"
+                  >
+                    <Settings className="h-4 w-4" />
+                    <span>Agent Panel</span>
+                  </Link>
+                )}
 
                 <div className="flex items-center space-x-3">
                   <div className="flex items-center space-x-2">

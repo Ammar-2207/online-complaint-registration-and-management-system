@@ -24,8 +24,14 @@ const Login = () => {
 
    if (result.success) {
     localStorage.setItem('token', result.token);
-    localStorage.setItem('userId', result.user._id);
-    navigate(result.user.role === 'admin' ? '/admin' : '/dashboard');
+    localStorage.setItem('userId', result.user.id);
+    if (result.user.role === 'admin') {
+      navigate('/admin');
+    } else if (result.user.role === 'agent') {
+      navigate('/agent');
+    } else {
+      navigate('/dashboard');
+    }
   } else {
     setError(result.error);
   }

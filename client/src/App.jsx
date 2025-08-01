@@ -10,10 +10,11 @@ import Dashboard from './pages/Dashboard';
 import ComplaintForm from './pages/ComplaintForm';
 import ComplaintDetails from './pages/ComplaintDetails';
 import AdminDashboard from './pages/AdminDashboard';
+import AgentDashboard from './pages/AgentDashboard';
 import { Toaster } from './components/Toaster';
 
 // Protected Route component
-const ProtectedRoute = ({ children, adminOnly = false }) => {
+const ProtectedRoute = ({ children, adminOnly = false, agentOnly = false }) => {
   const { user, loading } = useAuth();
   
   if (loading) {
@@ -29,6 +30,10 @@ const ProtectedRoute = ({ children, adminOnly = false }) => {
   }
   
   if (adminOnly && user.role !== 'admin') {
+    return <Navigate to="/dashboard" replace />;
+  }
+  
+  if (agentOnly && user.role !== 'agent') {
     return <Navigate to="/dashboard" replace />;
   }
   
@@ -73,6 +78,14 @@ function AppContent() {
             element={
               <ProtectedRoute adminOnly>
                 <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/agent"
+            element={
+              <ProtectedRoute agentOnly>
+                <AgentDashboard />
               </ProtectedRoute>
             }
           />

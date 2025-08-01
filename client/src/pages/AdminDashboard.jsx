@@ -28,6 +28,7 @@ const AdminDashboard = () => {
       ]);
       
       setComplaints(complaintsResponse.data);
+      console.log('Complaints:', complaintsResponse.data);
       setStats(statsResponse.data);
     } catch (error) {
       setError('Failed to fetch data');
@@ -47,7 +48,7 @@ const AdminDashboard = () => {
   });
 
   const handleEdit = (complaint) => {
-    setEditingComplaint(complaint.id);
+    setEditingComplaint(complaint._id); // This must be complaint.id, not complaint._id or something else
     setEditForm({
       status: complaint.status,
       adminComment: complaint.adminComment || '',
@@ -217,7 +218,7 @@ const AdminDashboard = () => {
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
               {filteredComplaints.map((complaint) => (
-                <tr key={complaint.id} className="hover:bg-gray-50">
+                <tr key={complaint._id} className="hover:bg-gray-50">
                   <td className="px-6 py-4">
                     <div className="max-w-xs">
                       <div className="text-sm font-medium text-gray-900 truncate">
@@ -226,6 +227,19 @@ const AdminDashboard = () => {
                       <div className="text-sm text-gray-500 truncate">
                         {complaint.description}
                       </div>
+                      {complaint.attachment && (
+                        <div className="mt-2">
+                          <a
+                            href={`http://localhost:5000/uploads/${complaint.attachment}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center text-xs text-blue-600 hover:text-blue-800"
+                          >
+                            <FileText className="h-3 w-3 mr-1" />
+                            View Attachment
+                          </a>
+                        </div>
+                      )}
                     </div>
                   </td>
                   <td className="px-6 py-4">
@@ -233,44 +247,64 @@ const AdminDashboard = () => {
                     <div className="text-sm text-gray-500">{complaint.userEmail}</div>
                   </td>
                   <td className="px-6 py-4">
-                    {editingComplaint === complaint.id ? (
-                      <select
-                        value={editForm.status}
-                        onChange={(e) => setEditForm({...editForm, status: e.target.value})}
-                        className="text-sm border border-gray-300 rounded px-2 py-1"
-                      >
-                        <option value="pending">Pending</option>
-                        <option value="in-progress">In Progress</option>
-                        <option value="resolved">Resolved</option>
-                      </select>
-                    ) : (
-                      <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(complaint.status)}`}>
-                        {complaint.status}
-                      </span>
-                    )}
+                    <select
+                      value={complaint.status}
+                      onChange={async (e) => {
+                        const newStatus = e.target.value;
+                        try {
+                          await axios.patch(`/api/complaints/${complaint._id}`, {
+                            status: newStatus,
+                            adminComment: complaint.adminComment || '',
+                            handlerName: complaint.handlerName || ''
+                          });
+                          // Update the UI in real time
+                          setComplaints((prev) => prev.map((c) =>
+                            c._id === complaint._id ? { ...c, status: newStatus } : c
+                          ));
+                        } catch (error) {
+                          setError('Failed to update complaint status');
+                        }
+                      }}
+                      className="text-sm border border-gray-300 rounded px-2 py-1"
+                    >
+                      <option value="pending">Pending</option>
+                      <option value="in-progress">In Progress</option>
+                      <option value="resolved">Resolved</option>
+                    </select>
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-500">
                     {new Date(complaint.createdAt).toLocaleDateString()}
                   </td>
                   <td className="px-6 py-4">
-                    {editingComplaint === complaint.id ? (
-                      <input
-                        type="text"
-                        value={editForm.handlerName}
-                        onChange={(e) => setEditForm({...editForm, handlerName: e.target.value})}
-                        className="text-sm border border-gray-300 rounded px-2 py-1 w-24"
-                        placeholder="Handler"
-                      />
-                    ) : (
-                      <div className="text-sm text-gray-900">{complaint.handlerName || 'Unassigned'}</div>
-                    )}
+                    <input
+                      type="text"
+                      value={complaint.handlerName || ''}
+                      onChange={async (e) => {
+                        const newHandler = e.target.value;
+                        try {
+                          await axios.patch(`/api/complaints/${complaint._id}`, {
+                            handlerName: newHandler,
+                            status: complaint.status,
+                            adminComment: complaint.adminComment || ''
+                          });
+                          // Update the UI in real time
+                          setComplaints((prev) => prev.map((c) =>
+                            c._id === complaint._id ? { ...c, handlerName: newHandler } : c
+                          ));
+                        } catch (error) {
+                          setError('Failed to update handler name');
+                        }
+                      }}
+                      className="text-sm border border-gray-300 rounded px-2 py-1 w-24"
+                      placeholder="Handler"
+                    />
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center space-x-2">
-                      {editingComplaint === complaint.id ? (
+                      {editingComplaint === complaint._id ? (
                         <>
                           <button
-                            onClick={() => handleSave(complaint.id)}
+                            onClick={() => handleSave(complaint._id)}
                             className="text-green-600 hover:text-green-800"
                           >
                             Save
@@ -291,7 +325,7 @@ const AdminDashboard = () => {
                             <Edit className="h-4 w-4" />
                           </button>
                           <button
-                            onClick={() => handleDelete(complaint.id)}
+                            onClick={() => handleDelete(complaint._id)}
                             className="text-red-600 hover:text-red-800"
                           >
                             <Trash2 className="h-4 w-4" />
